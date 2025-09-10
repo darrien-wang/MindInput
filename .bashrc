@@ -1,0 +1,6 @@
+$env:ANTHROPIC_BASE_URL = "https://api.deepseek.com/anthropic"
+$env:ANTHROPIC_AUTH_TOKEN = "sk-3b8b9bd15c8848148fbc71224f97d5a0"
+$env:API_TIMEOUT_MS = "600000"
+$env:ANTHROPIC_MODEL = "deepseek-chat"
+$env:ANTHROPIC_SMALL_FAST_MODEL = "deepseek-chat"
+$env:CLAUDE_CODE_DISABLE_NONSEQUENTIAL_TRAFFIC = "1"

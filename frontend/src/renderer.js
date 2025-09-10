@@ -26,6 +26,14 @@ class MindInputUI {
             statusText: document.getElementById('statusText')
         };
         
+        // Debug: Check if all elements are found
+        console.log('Elements initialized:', this.elements);
+        Object.keys(this.elements).forEach(key => {
+            if (!this.elements[key]) {
+                console.error(`Element not found: ${key}`);
+            }
+        });
+        
         this.initializeEventListeners();
         this.loadCurrentTemplate();
     }
@@ -162,16 +170,51 @@ class MindInputUI {
             
             const result = await response.json();
             
+            // Enhanced debugging for translation status
+            console.log('=== TRANSLATION DEBUG INFO ===');
+            console.log('API Response keys:', Object.keys(result));
+            console.log('Has chinese_translation field:', 'chinese_translation' in result);
+            console.log('chinese_translation value:', result.chinese_translation);
+            console.log('chinese_translation type:', typeof result.chinese_translation);
+            console.log('chinese_translation length:', result.chinese_translation ? result.chinese_translation.length : 0);
+            console.log('Has optimized_language field:', 'optimized_language' in result);
+            console.log('optimized_language value:', result.optimized_language);
+            
+            // Check if translation contains Chinese characters
+            if (result.chinese_translation) {
+                const chineseCharPattern = /[\u4e00-\u9fff]/g;
+                const chineseChars = result.chinese_translation.match(chineseCharPattern);
+                const chineseCharCount = chineseChars ? chineseChars.length : 0;
+                console.log('Chinese characters in translation:', chineseCharCount);
+                console.log('Translation contains Chinese:', chineseCharCount > 0);
+            }
+            console.log('=============================');
+            
             // Update UI with results
             this.elements.originalText.textContent = result.original_text || '未识别到语音';
             this.elements.optimizedText.textContent = result.optimized_text || '优化失败';
             
             // Handle Chinese translation if available
-            if (result.chinese_translation) {
+            const hasValidTranslation = result.chinese_translation && 
+                                     result.chinese_translation.trim().length > 0 &&
+                                     /[\u4e00-\u9fff]/.test(result.chinese_translation);
+            
+            console.log('Translation section visibility check:');
+            console.log('- Has translation:', !!result.chinese_translation);
+            console.log('- Translation not empty:', result.chinese_translation ? result.chinese_translation.trim().length > 0 : false);
+            console.log('- Contains Chinese characters:', result.chinese_translation ? /[\u4e00-\u9fff]/.test(result.chinese_translation) : false);
+            console.log('- Final decision - show translation:', hasValidTranslation);
+            
+            if (hasValidTranslation) {
+                console.log('✓ Showing valid Chinese translation');
                 this.elements.chineseTranslation.textContent = result.chinese_translation;
                 this.elements.translationSection.classList.remove('hidden');
-                this.updateStatus('就绪 - 已翻译为中文 - 按Enter确认', 'ready');
+                this.updateStatus('就绪 - Enter输入英文，可选择中文翻译', 'ready');
             } else {
+                console.log('✗ No valid Chinese translation available');
+                if (result.chinese_translation) {
+                    console.log('Translation exists but is invalid:', result.chinese_translation);
+                }
                 this.elements.translationSection.classList.add('hidden');
                 this.updateStatus('就绪 - 按Enter确认', 'ready');
             }
@@ -206,15 +249,17 @@ class MindInputUI {
     }
     
     async confirmText() {
-        // Prioritize Chinese translation if available
+        // Prioritize optimized text (English) over Chinese translation
         const chineseTranslation = this.elements.chineseTranslation.textContent;
         const optimizedText = this.elements.optimizedText.textContent;
         const isTranslationVisible = !this.elements.translationSection.classList.contains('hidden');
         
-        // Choose text to insert: Chinese translation > optimized text
-        const textToInsert = (isTranslationVisible && chineseTranslation && chineseTranslation !== '中文翻译将在此显示') 
-            ? chineseTranslation 
-            : optimizedText;
+        // Choose text to insert: optimized text > Chinese translation
+        const textToInsert = (optimizedText && optimizedText !== 'AI优化后的文本将在此显示' && optimizedText !== '优化失败')
+            ? optimizedText
+            : (isTranslationVisible && chineseTranslation && chineseTranslation !== '中文翻译将在此显示') 
+                ? chineseTranslation 
+                : optimizedText;
         
         if (textToInsert && textToInsert !== 'AI优化后的文本将在此显示' && textToInsert !== '优化失败') {
             try {

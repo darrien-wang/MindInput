@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 import openai
 
 from mindinput_types import OptimizationTemplate, VoiceInputRequest, VoiceInputResponse, OPTIMIZATION_PROMPTS
-from utils import setup_logging, PerformanceTimer, validate_audio_data, clean_text
+from utils import setup_logging, PerformanceTimer, validate_audio_data, clean_text, debug_translation_status
 import re
 
 # Load environment variables
@@ -50,22 +50,28 @@ openai_client = openai.AsyncOpenAI(
 
 def detect_language(text: str) -> str:
     """
-    Simple language detection based on character patterns
+    Improved language detection based on character patterns
     Returns 'zh' for Chinese, 'en' for English
     """
+    if not text or not text.strip():
+        return 'en'  # Default to English for empty text
+    
     # Count Chinese characters (CJK)
     chinese_chars = len(re.findall(r'[\u4e00-\u9fff]', text))
     # Count English letters
     english_chars = len(re.findall(r'[a-zA-Z]', text))
+    # Count total meaningful characters (excluding spaces and punctuation)
+    meaningful_chars = len(re.findall(r'[a-zA-Z\u4e00-\u9fff]', text))
     
     # If has Chinese characters, consider it Chinese
     if chinese_chars > 0:
         return 'zh'
-    # If has more than 5 English letters, consider it English
-    elif english_chars >= 5:
+    # If has English letters and meaningful content, consider it English
+    elif english_chars > 0 and meaningful_chars >= 3:
         return 'en'
+    # For very short text or edge cases, default to English to ensure translation
     else:
-        return 'en'  # Default to English for safety
+        return 'en'
 
 async def translate_to_chinese(text: str) -> str:
     """
@@ -268,14 +274,37 @@ async def process_voice_input(
             optimized_language = detect_language(optimized_text)
             chinese_translation = None
             
+            logger.info(f"=== TRANSLATION PROCESS DEBUG ===")
+            logger.info(f"Original text: {original_text}")
+            logger.info(f"Optimized text: {optimized_text}")
             logger.info(f"Detected language: {optimized_language} for text: {optimized_text[:50]}...")
+            logger.info(f"Will translate? {optimized_language == 'en'}")
             
+            # Always try to translate if we detect English text
             if optimized_language == 'en':
                 logger.info("English text detected, translating to Chinese...")
                 chinese_translation = await translate_to_chinese(optimized_text)
-                logger.info(f"Translation completed: {chinese_translation[:50]}..." if chinese_translation else "Translation failed")
+                
+                # Enhanced translation status logging with debug utility
+                translation_debug = debug_translation_status(chinese_translation, optimized_text)
+                
+                logger.info(f"Translation debug info: {translation_debug}")
+                
+                if translation_debug["valid"]:
+                    translation_status = "VALID"
+                    logger.info(f"✓ Valid translation: {translation_debug['sample']}")
+                    logger.info(f"  - Chinese characters: {translation_debug['chinese_char_count']}")
+                    logger.info(f"  - Total length: {translation_debug['length']} chars")
+                else:
+                    translation_status = translation_debug["status"]
+                    logger.warning(f"✗ Invalid translation: {translation_status}")
+                    logger.warning(f"  - Reason: {translation_debug}")
+                    chinese_translation = None  # Don't include invalid translations
+                
             else:
-                logger.info("Non-English text, skipping translation")
+                logger.info("Non-English text detected, skipping translation")
+                logger.info(f"Detected language code: {optimized_language}")
+                logger.info(f"Text sample: {optimized_text[:30]}...")
             
             response_data = {
                 "original_text": original_text,
@@ -288,6 +317,9 @@ async def process_voice_input(
             if chinese_translation:
                 response_data["chinese_translation"] = chinese_translation
                 response_data["optimized_language"] = optimized_language
+                logger.info(f"Chinese translation added to response: {chinese_translation[:50]}...")
+            else:
+                logger.warning("No Chinese translation to add to response")
             
             return response_data
             

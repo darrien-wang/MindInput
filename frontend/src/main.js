@@ -47,12 +47,22 @@ function createWindow() {
   });
 
   // Load the UI
-  if (process.env.NODE_ENV === 'development') {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
-    mainWindow.webContents.openDevTools({ mode: 'detach' });
-  } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
-  }
+  mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+  
+  // Enable dev tools with F12 key for debugging when needed
+  mainWindow.webContents.once('dom-ready', () => {
+    // Add F12 shortcut to toggle dev tools
+    mainWindow.webContents.on('before-input-event', (event, input) => {
+      if (input.key === 'F12') {
+        event.preventDefault();
+        if (mainWindow.webContents.isDevToolsOpened()) {
+          mainWindow.webContents.closeDevTools();
+        } else {
+          mainWindow.webContents.openDevTools({ mode: 'detach' });
+        }
+      }
+    });
+  });
 
   // Save window position when moved
   mainWindow.on('moved', () => {

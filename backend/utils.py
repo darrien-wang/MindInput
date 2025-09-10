@@ -97,6 +97,52 @@ def clean_text(text: str) -> str:
     return text.strip()
 
 
+def debug_translation_status(translation: str, source_text: str = "") -> Dict[str, Any]:
+    """
+    Debug and analyze translation quality
+    Returns detailed status information about the translation
+    """
+    if not translation:
+        return {
+            "status": "MISSING",
+            "valid": False,
+            "chinese_char_count": 0,
+            "length": 0,
+            "is_empty": True,
+            "contains_chinese": False
+        }
+    
+    # Count Chinese characters
+    import re
+    chinese_chars = re.findall(r'[\u4e00-\u9fff]', translation)
+    chinese_char_count = len(chinese_chars)
+    
+    # Check if translation is valid
+    is_empty = len(translation.strip()) == 0
+    contains_chinese = chinese_char_count > 0
+    
+    # Determine status
+    if is_empty:
+        status = "EMPTY"
+        valid = False
+    elif not contains_chinese:
+        status = "NO_CHINESE"
+        valid = False
+    else:
+        status = "VALID"
+        valid = True
+    
+    return {
+        "status": status,
+        "valid": valid,
+        "chinese_char_count": chinese_char_count,
+        "length": len(translation),
+        "is_empty": is_empty,
+        "contains_chinese": contains_chinese,
+        "sample": translation[:50] + ("..." if len(translation) > 50 else "")
+    }
+
+
 class PerformanceTimer:
     """Context manager for measuring performance"""
     

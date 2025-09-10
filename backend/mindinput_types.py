@@ -41,6 +41,8 @@ class VoiceInputResponse:
     template: OptimizationTemplate
     confidence: float
     processing_time: float
+    chinese_translation: Optional[str] = None
+    optimized_language: Optional[str] = None
     error: Optional[str] = None
 
 
