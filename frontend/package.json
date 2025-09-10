@@ -1,0 +1,61 @@
+{
+  "name": "mindinput-frontend",
+  "version": "1.0.0",
+  "description": "MindInput floating window UI",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "concurrently \"npm run watch\" \"wait-on dist/index.html && electron .\"",
+    "watch": "webpack --watch --mode development",
+    "build": "webpack --mode production",
+    "package": "electron-builder",
+    "test": "jest"
+  },
+  "keywords": [
+    "electron",
+    "voice-input",
+    "ai",
+    "input-method"
+  ],
+  "author": "MindInput Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@babel/core": "^7.23.0",
+    "@babel/preset-env": "^7.23.0",
+    "babel-loader": "^9.1.0",
+    "concurrently": "^8.2.0",
+    "css-loader": "^6.8.0",
+    "electron": "^27.0.0",
+    "electron-builder": "^24.6.0",
+    "html-webpack-plugin": "^5.5.0",
+    "jest": "^29.7.0",
+    "style-loader": "^3.3.0",
+    "wait-on": "^7.2.0",
+    "webpack": "^5.89.0",
+    "webpack-cli": "^5.1.0"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "electron-store": "^8.1.0"
+  },
+  "build": {
+    "appId": "com.mindinput.app",
+    "productName": "MindInput",
+    "directories": {
+      "output": "dist-packages"
+    },
+    "files": [
+      "dist/**/*",
+      "src/main.js",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

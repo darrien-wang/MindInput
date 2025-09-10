@@ -1,0 +1,59 @@
+# Environment files
+.env
+.env.local
+.env.production
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+
+# Build outputs
+build/
+dist/
+*.exe
+*.msi
+*.dmg
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+*.log
+
+# Windows input method build files
+*.obj
+*.pdb
+*.idb
+*.res
+*.suo
+*.user
+*.ncb
+*.aps
+*.plg
+*.opt
+*.ilk
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+# API keys and secrets
+secrets/
+keys/
+*.key
+*.pem
